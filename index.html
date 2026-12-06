@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>US Christmas Islands・聖誕英語小鎮</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<style>
+  :root {
+    --water: #fce4ec;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+  }
+  html, body { width: 100%; height: 100%; height: 100dvh; margin: 0; overflow: hidden; background: var(--water); color-scheme: light; overscroll-behavior: none; }
+  canvas { position: fixed; inset: 0; display: block; touch-action: none; }
+  #hud canvas { z-index: 2; touch-action: none; }
+
+  /* ===== 介面樣式 ===== */
+  .ui { position: fixed; z-index: 5; font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; color: #26262c; }
+  #top { left: 16px; top: 16px; background: rgba(255,255,255,.94); border-radius: 16px; padding: 12px 16px; box-shadow: 0 6px 18px rgba(38,38,44,.12); }
+  #top h1 { font-size: 19px; font-weight: 900; margin: 0 0 2px; }
+  #top small { color: #6b6b75; font-size: 13px; display: block; }
+  #scoreBar { margin-top: 4px; font-size: 14px; font-weight: 900; color: #c98a12; }
+  #dots { display: flex; gap: 6px; margin-top: 8px; }
+  #dots span { width: 24px; height: 24px; border-radius: 50%; background: #d9483b; color: #fff; font: 700 12px/24px sans-serif; text-align: center; }
+  #dots span.ok { background: #5fae6e; color: #fff; }
+  #dots span.bad { background: #a8332a; color: #fff; }
+  #networkStatus { right: 16px; top: 66px; z-index: 6; max-width: min(280px, calc(100vw - 32px)); padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.9); font-size: 12px; }
+  #leaderboardPanel { right: 16px; top: 104px; z-index: 6; width: min(250px, calc(100vw - 32px)); max-height: 30vh; overflow: auto; box-sizing: border-box; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.94); box-shadow: 0 6px 18px rgba(38,38,44,.12); }
+  #leaderboardPanel h2 { margin: 0 0 6px; font-size: 15px; }
+  #leaderboardList { margin: 0; padding-left: 24px; font-size: 12px; line-height: 1.65; }
+  #chatToggle { right: 16px; bottom: 16px; z-index: 12; border: 0; border-radius: 999px; padding: 10px 16px; background: #f2c230; color: #26262c; font-size: 14px; font-weight: 900; font-family: inherit; cursor: pointer; box-shadow: 0 4px 0 #c99b17, 0 8px 18px rgba(38,38,44,.15); }
+  #chatPanel { display: none; right: 16px; bottom: 68px; z-index: 11; width: min(340px, calc(100vw - 32px)); height: min(420px, 58vh); box-sizing: border-box; flex-direction: column; padding: 12px; border-radius: 18px; background: rgba(255,255,255,.97); box-shadow: 0 12px 34px rgba(38,38,44,.22); }
+  #chatPanel.on { display: flex; }
+  #chatHeader { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 900; }
+  #chatClose { border: 0; border-radius: 50%; width: 30px; height: 30px; background: #f1eee8; font-size: 18px; cursor: pointer; }
+  #chatMessages { flex: 1; min-height: 0; overflow-y: auto; margin: 8px 0; padding: 8px; border-radius: 12px; background: #f7f5f0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+  #chatMessages .chat-message { margin: 0 0 6px; }
+  #chatMessages .chat-system { color: #777; font-style: italic; }
+  #chatForm { display: flex; gap: 6px; }
+  #chatInput { flex: 1; min-width: 0; border: 1px solid #d9d2c5; border-radius: 10px; padding: 9px; font-size: 14px; font-family: inherit; }
+  #chatSend { border: 0; border-radius: 10px; padding: 0 12px; background: #26262c; color: white; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; }
+
+  #helpBtn { right: 16px; top: 16px; border: 0; border-radius: 999px; background: #f2c230; color: #26262c; font-weight: 900; font-size: 14px; padding: 10px 16px; cursor: pointer; box-shadow: 0 4px 0 #c99b17, 0 8px 18px rgba(38,38,44,.15); }
+  #helpBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #c99b17; }
+
+  #musicBtn { right: 180px; top: 16px; z-index: 10; border: 0; border-radius: 999px; background: #f7f4ee; color: #26262c; font-weight: 900; font-size: 14px; padding: 10px 16px; cursor: pointer; box-shadow: 0 4px 0 #d9d2c5, 0 8px 18px rgba(38,38,44,.15); }
+  #musicBtn[aria-pressed="true"] { background: #d9483b; color: #fff; box-shadow: 0 4px 0 #a8332a, 0 8px 18px rgba(38,38,44,.15); }
+  #musicBtn:active { transform: translateY(3px); }
+
+  #nightBtn { right: 390px; top: 16px; z-index: 10; border: 0; border-radius: 999px; background: #26262c; color: #fff; font-weight: 900; font-size: 14px; padding: 10px 16px; cursor: pointer; box-shadow: 0 4px 0 #141418, 0 8px 18px rgba(38,38,44,.15); }
+  #nightBtn[aria-pressed="true"] { background: #4a63a8; color: #fff; box-shadow: 0 4px 0 #2c3d6e; }
+  #nightBtn:active { transform: translateY(3px); }
+
+  #near { left: 50%; bottom: 16px; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); background: #fff; border-radius: 18px; padding: 14px 18px; box-shadow: 0 10px 30px rgba(38,38,44,.18); display: none; border-top: 6px solid #f2c230; }
+  #near .who { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  #near .av, .hcard .av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 900; flex: none; }
+  #near b { font-size: 17px; } #near em, .hcard em { font-style: normal; font-size: 12px; color: #fff; background: #26262c; border-radius: 999px; padding: 2px 9px; }
+  #near ul, .hcard ul { margin: 4px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.65; color: #44444c; }
+
+  #tipline { left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 13px; color: rgba(38,38,44,.85); background: rgba(255,255,255,.78); padding: 4px 14px; border-radius: 999px; white-space: nowrap; pointer-events: none; }
+
+  .mask { position: fixed; inset: 0; z-index: 9; background: rgba(38,38,44,.45); display: none; align-items: center; justify-content: center; padding: 16px; }
+  .mask.on { display: flex; }
+  .card { background: #fff; border-radius: 22px; width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 22px 24px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  .card .tag { display: inline-block; background: #d9483b; color: #fff; border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 700; }
+  .card h2 { font-size: 20px; line-height: 1.5; margin: 10px 0 14px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; border: 2px solid #ebe6dc; background: #faf8f4; border-radius: 14px; padding: 11px 14px; margin-bottom: 9px; font: 500 15px/1.5 inherit; font-family: inherit; color: #26262c; cursor: pointer; }
+  .opt:hover { border-color: #d9483b; }
+  .opt i { font-style: normal; flex: none; width: 24px; height: 24px; border-radius: 50%; background: #26262c; color: #fff; font-size: 13px; display: grid; place-items: center; margin-top: 1px; }
+  .opt.ok { border-color: #5fae6e; background: #eef8f0; } .opt.ok i { background: #5fae6e; }
+  .opt.bad { border-color: #d9483b; background: #fdf0ee; } .opt.bad i { background: #d9483b; }
+  .opt:disabled { cursor: default; }
+  .fb { border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.65; margin-top: 6px; display: none; }
+  .fb.ok { display: block; background: #eef8f0; } .fb.bad { display: block; background: #fff6e0; }
+  .btn { margin-top: 14px; border: 0; border-radius: 12px; background: #26262c; color: #fff; font: 700 15px inherit; font-family: inherit; padding: 11px 20px; cursor: pointer; }
+  .hcard { display: flex; gap: 12px; border: 2px solid #f1eee8; border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; }
+  .hcard .go { margin-left: auto; align-self: center; flex: none; border: 0; border-radius: 10px; background: #f2c230; font: 700 13px inherit; font-family: inherit; padding: 8px 12px; cursor: pointer; }
+  .hcard b { font-size: 16px; } .hcard small { color: #7b7b86; display: block; font-size: 12px; }
+  .row { display: flex; justify-content: space-between; border-bottom: 1px solid #f1eee8; padding: 8px 0; font-size: 14px; }
+  .big { font-size: 44px; font-weight: 900; color: #d9483b; margin: 4px 0; }
+  .keys { font-size: 13px; color: #6b6b75; line-height: 1.9; background: #f7f5f0; border-radius: 12px; padding: 10px 14px; margin-top: 10px; }
+  #characterOptions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+  #characterOptions label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+  #characterOptions select { width: 100%; min-width: 0; border: 2px solid #f1d5df; border-radius: 10px; background: #fff8fa; color: #26262c; font: 500 14px inherit; font-family: inherit; padding: 9px 8px; }
+  #characterOptions .name-field { grid-column: 1 / -1; }
+  #characterName { width: 100%; box-sizing: border-box; border: 2px solid #f1d5df; border-radius: 10px; background: #fff8fa; color: #26262c; font: 500 14px inherit; font-family: inherit; padding: 9px 10px; }
+  #introNetworkStatus { margin-top: 12px; color: #6b6b75; font-size: 13px; font-weight: 700; }
+  #introNetworkStatus[data-status="connecting"], #networkStatus[data-status="connecting"] { color: #9b7500; }
+  #introNetworkStatus[data-status="online"], #networkStatus[data-status="online"] { color: #397a46; }
+  #introNetworkStatus[data-status="offline"], #networkStatus[data-status="offline"] { color: #6b6b75; }
+  #introNetworkStatus[data-status="error"], #networkStatus[data-status="error"] { color: #b52f2a; }
+  #teacherStartBtn { left: 16px; bottom: 16px; z-index: 12; border: 0; border-radius: 999px; padding: 10px 16px; background: #5fae6e; color: #fff; font-size: 14px; font-weight: 900; font-family: inherit; cursor: pointer; box-shadow: 0 4px 0 #478655, 0 8px 18px rgba(38,38,44,.15); }
+  #teacherForm { display: grid; gap: 10px; }
+  #teacherForm label { display: grid; gap: 5px; font-size: 14px; font-weight: 700; }
+  #teacherForm input { box-sizing: border-box; width: 100%; border: 2px solid #f1d5df; border-radius: 10px; padding: 10px; font: inherit; }
+  #teacherStatus { min-height: 1.5em; color: #6b6b75; font-size: 13px; }
+  #musicPanel { display: none; }
+  #youtubePlayer { width: 320px; height: 200px; background: #26262c; }
+  #youtubePlayer iframe { width: 100%; height: 100%; }
+
+  @media (max-width: 760px) {
+    #tipline { display: none; }
+    #top {
+      left: calc(8px + var(--safe-left));
+      top: calc(52px + var(--safe-top));
+      max-width: calc(100vw - 16px - var(--safe-left) - var(--safe-right));
+      padding: 8px 12px;
+      box-sizing: border-box;
+    }
+    #top h1 { font-size: 14px; }
+    #top small { font-size: 11px; }
+    #scoreBar { font-size: 12px; }
+    #dots { gap: 4px; margin-top: 6px; }
+    #dots span { width: 20px; height: 20px; font-size: 10px; line-height: 20px; }
+    #networkStatus { right: calc(8px + var(--safe-right)); top: calc(48px + var(--safe-top)); max-width: calc(100vw - 16px); font-size: 10px; }
+    #leaderboardPanel { right: calc(8px + var(--safe-right)); top: calc(82px + var(--safe-top)); width: min(210px, calc(100vw - 16px - var(--safe-left) - var(--safe-right))); max-height: 23vh; padding: 8px 10px; }
+    #leaderboardPanel h2 { font-size: 13px; }
+    #leaderboardList { font-size: 11px; }
+    #chatToggle { right: calc(8px + var(--safe-right)); bottom: calc(8px + var(--safe-bottom)); padding: 9px 13px; font-size: 12px; }
+    #chatPanel { right: calc(8px + var(--safe-right)); bottom: calc(56px + var(--safe-bottom)); width: calc(100vw - 16px - var(--safe-left) - var(--safe-right)); height: min(48vh, 360px); padding: 9px; }
+    #teacherStartBtn { left: calc(8px + var(--safe-left)); bottom: calc(8px + var(--safe-bottom)); padding: 9px 12px; font-size: 12px; }
+    #helpBtn { right: calc(8px + var(--safe-right)); top: calc(8px + var(--safe-top)); font-size: 11px; padding: 8px 9px; white-space: nowrap; }
+    #musicBtn { right: calc(96px + var(--safe-right)); top: calc(8px + var(--safe-top)); font-size: 11px; padding: 8px 9px; white-space: nowrap; }
+    #nightBtn { right: calc(192px + var(--safe-right)); top: calc(8px + var(--safe-top)); font-size: 11px; padding: 8px 9px; white-space: nowrap; }
+    #near {
+      bottom: calc(8px + var(--safe-bottom));
+      width: calc(100vw - 16px - var(--safe-left) - var(--safe-right));
+      max-height: 42vh;
+      overflow: auto;
+      padding: 10px 12px;
+      box-sizing: border-box;
+    }
+    .mask { padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left)); }
+    .card { max-height: calc(100dvh - 16px - var(--safe-top) - var(--safe-bottom)); padding: 16px; box-sizing: border-box; }
+    #mIntro.mask {
+      align-items: flex-start;
+      justify-content: flex-start;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      scrollbar-gutter: stable;
+      scrollbar-width: auto;
+    }
+    #mIntro.mask::-webkit-scrollbar {
+      width: 18px;
+    }
+    #mIntro.mask::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 9px;
+    }
+    #mIntro.mask::-webkit-scrollbar-thumb {
+      min-height: 48px;
+      background: #b6ac9c;
+      background-clip: padding-box;
+      border: 4px solid transparent;
+      border-radius: 9px;
+    }
+    #mIntro .card {
+      width: 100%;
+      min-height: 0;
+      max-height: none;
+      overflow: visible;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    #mIntro .card h2 {
+      margin: 8px 0 10px;
+      line-height: 1.35;
+    }
+    #mIntro .card > div:first-of-type {
+      font-size: 13px !important;
+      line-height: 1.55 !important;
+    }
+    #characterOptions {
+      margin-top: 8px;
+    }
+    #characterOptions label {
+      min-height: 40px;
+    }
+    #characterOptions select,
+    #characterName {
+      min-height: 40px;
+      padding: 7px 8px;
+    }
+    #mIntro .keys {
+      margin-top: 6px;
+      line-height: 1.55;
+    }
+    #mIntro .btn {
+      width: 100%;
+      min-height: 44px;
+      margin-top: 10px;
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+    }
+    .card h2 { font-size: 17px; }
+    .hcard { align-items: flex-start; }
+    #youtubePlayer { width: 100%; max-width: 320px; height: min(200px, 45vw); }
+    #characterOptions { grid-template-columns: 1fr; gap: 8px; }
+    #characterOptions label { grid-template-columns: 90px 1fr; align-items: center; }
+    #characterOptions .name-field { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 420px) {
+    #nightBtn { right: calc(158px + var(--safe-right)); }
+    #musicBtn { right: calc(84px + var(--safe-right)); }
+    #helpBtn { max-width: 72px; }
+  }
+
+  @media (max-height: 520px) {
+    #top { top: calc(48px + var(--safe-top)); }
+    #top small { display: none; }
+    #dots { margin-top: 4px; }
+    .card { max-height: calc(100dvh - 16px - var(--safe-top) - var(--safe-bottom)); }
+  }
+</style>
+
+<!-- p5.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+<!-- three.js importmap -->
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+
+<div id="hud"></div>
+<div class="ui" id="top">
+  <h1>US Christmas Islands 🎄</h1>
+  <small id="stat">英文單字測驗 0 / 6 一次答對 0 題</small>
+  <div id="scoreBar">🪙 金幣分數：0</div>
+  <div id="dots"></div>
+</div>
+
+<button class="ui" id="nightBtn" type="button" aria-pressed="false">🌙 夜間模式 (N)</button>
+<button class="ui" id="musicBtn" type="button" aria-label="播放背景音樂" aria-pressed="false" disabled>🎵 音樂：載入中</button>
+<button class="ui" id="helpBtn" type="button">💡 HELP 提示</button>
+<div class="ui" id="musicPanel" aria-label="YouTube 背景音樂播放器">
+  <div id="musicStatus">正在載入你提供的 YouTube 音樂…</div>
+  <div id="youtubePlayer"></div>
+  <a id="musicSource" href="https://youtu.be/pOIGQ2Zu7a4?list=RDEMCmOamoI3aM_Ry_stxj-I4g" target="_blank" rel="noopener noreferrer">在 YouTube 開啟音樂來源</a>
+</div>
+
+<div class="ui" id="near"></div>
+<div class="ui" id="networkStatus" role="status" data-status="offline">⚪ 多人伺服器尚未連線</div>
+<button class="ui" id="teacherStartBtn" type="button" title="使用教師帳號驗證後開新一局" hidden>老師開局</button>
+<section class="ui" id="leaderboardPanel" aria-label="即時排行榜">
+  <h2>🏆 即時排行榜</h2>
+  <ol id="leaderboardList"><li>等待連線…</li></ol>
+</section>
+<button class="ui" id="chatToggle" type="button" aria-expanded="false" aria-controls="chatPanel">💬 聊天</button>
+<section class="ui" id="chatPanel" aria-label="多人聊天室">
+  <div id="chatHeader"><strong>💬 全班聊天室</strong><button id="chatClose" type="button" aria-label="關閉聊天室">×</button></div>
+  <div id="chatMessages" role="log" aria-live="polite"></div>
+  <form id="chatForm" autocomplete="off">
+    <input id="chatInput" type="text" maxlength="200" placeholder="輸入訊息…" aria-label="聊天訊息">
+    <button id="chatSend" type="submit">送出</button>
+  </form>
+</section>
+<div class="ui" id="tipline">走進橘色空心圓圈答英文單字（答對變實心橘色） 按 N 切換夜間模式 撿旋轉金幣加分 Q / E 轉場景</div>
+
+<div class="mask ui" id="mQuiz"><div class="card" id="quizCard"></div></div>
+<div class="mask ui" id="mHelp"><div class="card" id="helpCard"></div></div>
+<div class="mask ui" id="mTeacher">
+  <div class="card">
+    <span class="tag">教師驗證</span>
+    <h2>清空排行榜並開新一局</h2>
+    <form id="teacherForm" autocomplete="off">
+      <label for="teacherUsername">帳號
+        <input id="teacherUsername" type="text" maxlength="64" autocomplete="username" required>
+      </label>
+      <label for="teacherPassword">密碼
+        <input id="teacherPassword" type="password" maxlength="256" autocomplete="current-password" required>
+      </label>
+      <div id="teacherStatus" role="status"></div>
+      <div>
+        <button class="btn" id="teacherSubmit" type="submit">驗證並開新一局</button>
+        <button class="btn" id="teacherCancel" type="button">取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="mask ui on" id="mIntro">
+  <div class="card">
+    <span class="tag">美國五大城市｜聖誕英語漫遊</span>
+    <h2>歡迎來到冬日美國聖誕小鎮！<br>走訪五大城市，收集金幣並完成 6 題英文單字測驗。</h2>
+    <div style="font-size:15px;line-height:1.8">
+      🟠 <b>走進橘色空心圓圈</b>會跳出英文單字測驗，答對後圓圈會變成 <b>實心橘色</b><br>
+      🪙 平台上散落著<b>旋轉金幣</b>，走過去撿取即可加分<br>
+      🌙 按下鍵盤 <b>N 鍵</b>（或右上角按鈕）切換夜間模式，路燈會亮起<br>
+      🎵 背景音樂預設開啟，按「加入遊戲」後播放；可用右上角按鈕關閉<br>
+      💡 靠近頭上有<b>黃色「?」</b>的角色可獲得單字提示
+    </div>
+    <h2 style="margin-bottom:8px">先來打造你的冒險角色！</h2>
+    <div id="characterOptions">
+      <label class="name-field" for="characterName">✏️ 角色名稱
+        <input id="characterName" type="text" maxlength="12" autocomplete="nickname" placeholder="輸入你的角色名稱">
+      </label>
+      <label for="hatSelect">🎩 帽子
+        <select id="hatSelect">
+          <option value="santa">聖誕帽</option>
+          <option value="beanie">毛帽</option>
+          <option value="cap">棒球帽</option>
+          <option value="none">不戴帽子</option>
+        </select>
+      </label>
+      <label for="characterSelect">🧍 角色
+        <select id="characterSelect">
+          <option value="0">綠衣冒險家</option>
+          <option value="1">紅衣節慶者</option>
+          <option value="2">藍衣旅人</option>
+          <option value="3">橘衣收藏家</option>
+        </select>
+      </label>
+      <label for="hairSelect">🎨 髮色
+        <select id="hairSelect">
+          <option value="brown">深棕色</option>
+          <option value="black">黑色</option>
+          <option value="blonde">金色</option>
+          <option value="chestnut">栗子色</option>
+          <option value="pink">粉紅色</option>
+        </select>
+      </label>
+      <label for="hairStyleSelect">💇 髮型
+        <select id="hairStyleSelect">
+          <option value="short">短髮</option>
+          <option value="long">長髮</option>
+        </select>
+      </label>
+      <label for="petSelect">🐾 隨行小動物
+        <select id="petSelect">
+          <option value="dog">小狗</option>
+          <option value="cat">小貓</option>
+          <option value="rabbit">兔子</option>
+          <option value="bird">小鳥</option>
+          <option value="hamster">倉鼠</option>
+          <option value="gingerbread">薑餅人</option>
+          <option value="dinosaur">恐龍（大型）</option>
+          <option value="none">不帶寵物</option>
+        </select>
+      </label>
+    </div>
+    <div class="keys">方向鍵 / WASD 移動 點地面走過去 左鍵拖曳旋轉<br>滾輪或 + − 縮放 Q / E 轉場景 R 重設角度 N 夜間模式 1～4 作答</div>
+    <div id="introNetworkStatus" role="status" data-status="offline">⚪ 多人伺服器尚未連線</div>
+    <button class="btn" id="startBtn">加入遊戲</button>
+  </div>
+</div>
+<div class="mask ui" id="mEnd"><div class="card" id="endCard"></div></div>
+
+<!-- 載入 p5.js + three.js 主程式 -->
+<script src="https://cfchen58.synology.me:3443/mp.js"></script>
+<script type="module" src="sketch.js"></script>
+</body>
+</html>
